@@ -1,16 +1,20 @@
 <script>
 // Draws the course map: project places (left), the six syllabus modules (middle), MSABA courses (right).
 // g = {topics: [{id, short, module, n}], places: [{id, label, n}], courses: [{id, label, title, n}],
-//      tp: [{t, p, n}], tc: [{t, c, n}]}. Line width = how many students drew that link.
+//      tp: [{t, p, n}], tc: [{t, c, rel, why, n}], relations: [[rel, label]]}. Line width = how many students drew that link;
+//      a course link's colour = how the course relates to the module (window.W12_REL), explained in a legend under the map.
+window.W12_REL = { builds: "#c2410c", applies: "#7c3aed", uses: "#d99a2b", complements: "#0d9488" };
 window.drawW12Map = function (svg, g, opt) {
   opt = opt || {};
   const NS = "http://www.w3.org/2000/svg";
   const W = 1200, rowH = opt.rowH || 46, top = 34;
-  const H = top + Math.max(g.topics.length, g.courses.length, g.places.length) * rowH + 10;
+  const rels = (g.relations || []).filter(([r]) => g.tc.some((e) => e.rel === r));
+  const legendH = rels.length ? 30 : 0;
+  const H = top + Math.max(g.topics.length, g.courses.length, g.places.length) * rowH + 10 + legendH;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.innerHTML = "";
   const X = { place: 190, topicL: 410, topicR: 730, course: 920 };
-  const spread = (arr) => { const gap = (H - top - 10) / arr.length; return arr.map((_, i) => top + gap * (i + 0.5)); };
+  const spread = (arr) => { const gap = (H - top - 10 - legendH) / arr.length; return arr.map((_, i) => top + gap * (i + 0.5)); };
   const yP = spread(g.places), yT = spread(g.topics), yC = spread(g.courses);
   const idx = (arr) => Object.fromEntries(arr.map((x, i) => [x.id, i]));
   const iP = idx(g.places), iT = idx(g.topics), iC = idx(g.courses);
@@ -32,14 +36,16 @@ window.drawW12Map = function (svg, g, opt) {
                            "stroke-opacity": faint ? 0.22 : opt.uniform ? 0.75 : 0.18 + 0.62 * e.n / maxE,
                            "stroke-dasharray": faint ? "4 5" : "none", "stroke-linecap": "round" }, edges);
     const t = document.createElementNS(NS, "title");
-    t.textContent = opt.uniform ? (e.why || "") : `${e.n} student${e.n === 1 ? "" : "s"}${e.why ? ": " + e.why : ""}`;
+    const relName = (Object.fromEntries(g.relations || [])[e.rel] || "");
+    const why = [relName, e.why].filter(Boolean).join(": ");
+    t.textContent = opt.uniform ? why : `${e.n} student${e.n === 1 ? "" : "s"}${why ? " · " + why : ""}`;
     p.appendChild(t);
     paths.push({ p, ends, faint });
   };
   for (const e of g.tp) if (e.t in iT && e.p in iP)
     addEdge(curve(X.place + 8, yP[iP[e.p]], X.topicL, yT[iT[e.t]]), e.p === "none" ? "#9a9a9a" : "#3b6fd1", e, [e.t, e.p]);
   for (const e of g.tc) if (e.t in iT && e.c in iC)
-    addEdge(curve(X.topicR, yT[iT[e.t]], X.course - 8, yC[iC[e.c]]), "#e0913b", e, [e.t, e.c]);
+    addEdge(curve(X.topicR, yT[iT[e.t]], X.course - 8, yC[iC[e.c]]), window.W12_REL[e.rel] || "#e0913b", e, [e.t, e.c]);
   const maxN = (arr) => Math.max(1, ...arr.map((x) => x.n || 0));
   const node = (id, x, y, r, label, sub, anchor, color) => {
     const gr = el("g", { "data-id": id, style: "cursor:pointer" });
@@ -64,6 +70,19 @@ window.drawW12Map = function (svg, g, opt) {
     txt(t.short || t.title, { x: X.topicL + 46, y: yT[i] + 1, "font-size": 15, "font-weight": 600, fill: on ? "#fff" : "#9a9a9a", "dominant-baseline": "middle" }, gr);
     if (!opt.uniform) txt(`${t.n || 0}`, { x: X.topicR - 12, y: yT[i] + 1, "text-anchor": "end", "font-size": 13, fill: "#9ca3af", "dominant-baseline": "middle" }, gr);
   });
+  // legend: one sample line per relation used on this map, centred under it
+  if (rels.length) {
+    const lg = el("g", {}), ly = H - 14;
+    let lx = 0;
+    const head = txt("HOW THE COURSE RELATES:", { x: 0, y: ly + 1, "font-size": 11, "font-weight": 700, fill: "#6b6b6b", "letter-spacing": ".05em", "dominant-baseline": "middle" }, lg);
+    lx = head.getComputedTextLength() + 16;
+    rels.forEach(([r, label]) => {
+      el("line", { x1: lx, y1: ly, x2: lx + 26, y2: ly, stroke: window.W12_REL[r], "stroke-width": 4, "stroke-linecap": "round" }, lg);
+      const t = txt(label, { x: lx + 34, y: ly + 1, "font-size": 12, fill: "#4b4b4b", "dominant-baseline": "middle" }, lg);
+      lx += 34 + t.getComputedTextLength() + 22;
+    });
+    lg.setAttribute("transform", `translate(${Math.max(0, (W - (lx - 22)) / 2)},0)`);
+  }
   // hover or tap a node: only its links stay bright
   const focus = (id) => { for (const { p, ends, faint } of paths) {
     const on = !id || ends.includes(id);
@@ -78,8 +97,8 @@ window.drawW12Map = function (svg, g, opt) {
 };
 
 // counts for the map from rows of {topic_id, places}; a topic used in the project (any place but "none")
-// leads to its courses through courseLinks [[topic, course, why]]
-window.w12Graph = function (topics, places, courses, rows, courseLinks) {   // keeps unused links (n = 0) for roadmap mode
+// leads to its courses through courseLinks [[topic, course, relation, why]]
+window.w12Graph = function (topics, places, courses, rows, courseLinks, relations) {   // keeps unused links (n = 0) for roadmap mode
   const cnt = {}, add = (k) => { cnt[k] = (cnt[k] || 0) + 1; };
   for (const r of rows) {
     if ((r.places || []).some((p) => p !== "none")) add("U" + r.topic_id);
@@ -87,14 +106,14 @@ window.w12Graph = function (topics, places, courses, rows, courseLinks) {   // k
   }
   const tp = [];
   for (const t of topics) for (const [p] of places) if (cnt[t.id + "|" + p]) tp.push({ t: t.id, p, n: cnt[t.id + "|" + p] });
-  const tc = (courseLinks || []).map(([t, c, why]) => ({ t, c, why, n: cnt["U" + t] || 0 }));
+  const tc = (courseLinks || []).map(([t, c, rel, why]) => ({ t, c, rel, why, n: cnt["U" + t] || 0 }));
   const cN = {};
   for (const e of tc) cN[e.c] = (cN[e.c] || 0) + e.n;
   return {
     topics: topics.map((t) => ({ id: t.id, title: t.title, short: t.short, module: t.module, n: cnt["U" + t.id] || 0 })),
     places: places.map(([id, label]) => ({ id, label, n: cnt["P" + id] || 0 })),
     courses: courses.map(([id, title]) => ({ id, label: id, title, n: cN[id] || 0 })),
-    tp, tc,
+    tp, tc, relations: relations || [],
   };
 };
 </script>

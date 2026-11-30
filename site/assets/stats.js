@@ -417,14 +417,14 @@ function w12(d) {
   }
   const tp = [];
   for (const t of topics) for (const [p] of d.places) if (cnt[t.id + "|" + p]) tp.push({ t: t.id, p, n: cnt[t.id + "|" + p] });
-  const tc = (d.course_links || []).map(([t, c, why]) => ({ t, c, why, n: cnt["U" + t] || 0 })).filter((e) => e.n);
+  const tc = (d.course_links || []).map(([t, c, rel, why]) => ({ t, c, rel, why, n: cnt["U" + t] || 0 })).filter((e) => e.n);
   const cN = {};
   for (const e of tc) cN[e.c] = (cN[e.c] || 0) + e.n;
   const graph = {
     topics: topics.map((t) => ({ id: t.id, title: t.title, short: t.short, module: t.module, n: cnt["U" + t.id] || 0 })),
     places: d.places.map(([id, l]) => ({ id, label: l, n: cnt["P" + id] || 0 })),
     courses: d.courses.map(([id, ttl]) => ({ id, label: id, title: ttl, n: cN[id] || 0 })),
-    tp, tc,
+    tp, tc, relations: d.relations || [],
   };
   const best = (xs) => xs.reduce((a, b) => (b.n > (a ? a.n : 0) ? b : a), null);
   const maxC = Math.max(1, ...graph.courses.map((c) => c.n));

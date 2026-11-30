@@ -30,6 +30,7 @@
   .rm { border: 1px solid var(--line); border-left: 4px solid #e0913b; border-radius: 8px; padding: 8px 12px; background: #fffaf3; }
   .rm h4 { margin: 0 0 4px; font-size: .95rem; } .rm h4 span { font-weight: 400; color: var(--muted); font-size: .85rem; }
   .rm ul { margin: 0; padding-left: 16px; } .rm li { font-size: .86rem; margin: 3px 0; }
+  .rm .rel { display: inline-block; color: #fff; font-size: .7rem; font-weight: 700; border-radius: 999px; padding: 1px 7px; margin-right: 6px; vertical-align: 1px; }
 </style>
 {% endblock %}
 {% block body %}
@@ -43,7 +44,7 @@
     <li><b style="color:#3b6fd1">Tick where it is in your project</b>: the project notebooks that use what you learned in it (01 Store, 02 Model, 03 Measure, 04 Deliver)</li>
     <li><b>For every notebook you tick, write one sentence</b> saying how it is used there</li>
   </ol>
-  <p class="muted" style="margin:8px 0 0">Your roadmap below shows, as you tick, which MSABA courses go deeper into each module you used. Only you see your map; the class map on the screen has no names. Save as often as you like. {{ n_done }} of {{ topics|length }} modules mapped.</p>
+  <p class="muted" style="margin:8px 0 0">Your roadmap below shows, as you tick, which MSABA courses use or build on each module you used. Only you see your map; the class map on the screen has no names. Save as often as you like. {{ n_done }} of {{ topics|length }} modules mapped.</p>
   <div style="margin-top:10px"><a class="btn" href="{{ url_for('week12.notebook') }}">⬇ Lecture12_notebook.ipynb</a> <span class="muted" style="font-size:.85rem">tonight's notebook: serving Chinook with DuckDB and Polars</span></div>
 </div>
 
@@ -71,7 +72,7 @@
 
 <div class="card" id="mymap">
   <h2 style="margin:0 0 4px;font-size:1.1rem">Your roadmap</h2>
-  <p class="muted" style="margin:0 0 8px">Every module already points to the MSABA courses that go deeper into it (dashed lines). Tick where a module is in your project and its path lights up, live. Hover or tap a module or a course to see where it leads.</p>
+  <p class="muted" style="margin:0 0 8px">Every module already points to the MSABA courses that use it or build on it (dashed lines; the colour says how). Tick where a module is in your project and its path lights up, live. Hover or tap a module or a course to see where it leads.</p>
   <svg id="w12mine" role="img" aria-label="Your course roadmap"></svg>
   <div id="roadmap"></div>
 </div>
@@ -88,26 +89,31 @@
     if (e.target.checked) { const w = document.querySelector(`.why[data-for="${box.dataset.topic}_${e.target.value}"] input`); if (w) w.focus(); }
   }));
   // the roadmap redraws from the form itself, so it follows every tick before anything is saved
-  const TOPICS = {{ topics|tojson }}, PLACES = {{ places|tojson }}, COURSES = {{ courses|tojson }}, LINKS = {{ (course_links or [])|tojson }};
+  const TOPICS = {{ topics|tojson }}, PLACES = {{ places|tojson }}, COURSES = {{ courses|tojson }}, LINKS = {{ (course_links or [])|tojson }},
+        RELS = {{ (relations or [])|tojson }};
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const formRows = () => [...document.querySelectorAll(".pick")].map((box) => ({
     topic_id: box.dataset.topic,
     places: [...box.querySelectorAll("input[type=checkbox]:checked")].map((i) => i.value) })).filter((r) => r.places.length);
   function drawRoadmap() {
     const rows = formRows();
-    window.drawW12Map(document.getElementById("w12mine"), window.w12Graph(TOPICS, PLACES, COURSES, rows, LINKS),
+    window.drawW12Map(document.getElementById("w12mine"), window.w12Graph(TOPICS, PLACES, COURSES, rows, LINKS, RELS),
                       { uniform: true, roadmap: true, rowH: 40 });
     const used = new Set(rows.filter((r) => r.places.some((p) => p !== "none")).map((r) => r.topic_id));
     const title = Object.fromEntries(TOPICS.map((t) => [t.id, t]));
+    // courses that build on your modules first; inside a course, strongest relation first
+    const rank = Object.fromEntries(RELS.map(([r], i) => [r, i])), relName = Object.fromEntries(RELS);
     const blocks = COURSES.map(([code, name]) => {
-      const mine = LINKS.filter(([t, c]) => c === code && used.has(t));
-      if (!mine.length) return "";
-      return `<div class="rm"><h4>${esc(code)} <span>${esc(name)}</span></h4><ul>` + mine.map(([t, , why]) =>
-        `<li><b>Module ${title[t].module} · ${esc(title[t].short)}</b>: ${esc(why)}</li>`).join("") + "</ul></div>";
-    }).filter(Boolean);
+      const mine = LINKS.filter(([t, c]) => c === code && used.has(t))
+                        .sort((a, b) => (rank[a[2]] ?? 9) - (rank[b[2]] ?? 9) || title[a[0]].module - title[b[0]].module);
+      return { code, name, mine, best: mine.length ? rank[mine[0][2]] ?? 9 : 99 };
+    }).filter((b) => b.mine.length).sort((a, b) => a.best - b.best).map(({ code, name, mine }) =>
+      `<div class="rm"><h4>${esc(code)} <span>${esc(name)}</span></h4><ul>` + mine.map(([t, , rel, why]) =>
+        `<li><span class="rel" style="background:${window.W12_REL[rel] || "#e0913b"}">${esc(relName[rel] || rel)}</span>` +
+        `<b>Module ${title[t].module} · ${esc(title[t].short)}</b>: ${esc(why)}</li>`).join("") + "</ul></div>");
     document.getElementById("roadmap").innerHTML = blocks.length
-      ? `<h3>Where you go deeper next</h3><div class="rmgrid">${blocks.join("")}</div>`
-      : `<p class="muted" style="margin:8px 0 0">Tick where a module is used in your project, and the courses that go deeper into it appear here.</p>`;
+      ? `<h3>Where it goes next</h3><div class="rmgrid">${blocks.join("")}</div>`
+      : `<p class="muted" style="margin:8px 0 0">Tick where a module is used in your project, and the courses that use it or build on it appear here.</p>`;
   }
   document.querySelectorAll(".pick").forEach((box) => box.addEventListener("change", drawRoadmap));
   drawRoadmap();

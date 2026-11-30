@@ -38,12 +38,12 @@
 {% if saved %}<p class="flash">Saved{% if last %} at {{ last.slice(11, 16) }} UTC{% endif %}. You can keep editing.</p>{% endif %}
 
 <div class="card intro">
-  <p style="margin:0">Twelve lectures, one card each. For every topic:</p>
+  <p style="margin:0">The six modules from the syllabus, one card each. For every module:</p>
   <ol>
-    <li><b style="color:#3b6fd1">Tick where it is in your project</b>: the project notebooks that use it (01 Store, 02 Model, 03 Measure, 04 Deliver)</li>
-    <li><b>For every notebook you tick, write one sentence</b> saying how the topic is used there</li>
+    <li><b style="color:#3b6fd1">Tick where it is in your project</b>: the project notebooks that use what you learned in it (01 Store, 02 Model, 03 Measure, 04 Deliver)</li>
+    <li><b>For every notebook you tick, write one sentence</b> saying how it is used there</li>
   </ol>
-  <p class="muted" style="margin:8px 0 0">Your roadmap below shows, as you tick, which MSABA courses go deeper into each topic you used. Only you see your map; the class map on the screen has no names. Save as often as you like. {{ n_done }} of {{ topics|length }} topics mapped.</p>
+  <p class="muted" style="margin:8px 0 0">Your roadmap below shows, as you tick, which MSABA courses go deeper into each module you used. Only you see your map; the class map on the screen has no names. Save as often as you like. {{ n_done }} of {{ topics|length }} modules mapped.</p>
   <div style="margin-top:10px"><a class="btn" href="{{ url_for('week12.notebook') }}">⬇ Lecture12_notebook.ipynb</a> <span class="muted" style="font-size:.85rem">tonight's notebook: serving Chinook with DuckDB and Polars</span></div>
 </div>
 
@@ -51,7 +51,7 @@
 <div class="cards">
 {% for t in cards %}
 <div class="card tcard{% if t.done %} done{% endif %}" id="{{ t.id }}">
-  <div class="part">Lecture {{ t.lecture }} · Module {{ t.module }}</div>
+  <div class="part">Module {{ t.module }} · {{ t.lectures }}</div>
   <h3>{{ t.title }}</h3>
   <p class="covers">{{ t.covers }}</p>
   <div class="lab">Where is it in your project?</div>
@@ -71,7 +71,7 @@
 
 <div class="card" id="mymap">
   <h2 style="margin:0 0 4px;font-size:1.1rem">Your roadmap</h2>
-  <p class="muted" style="margin:0 0 8px">Every topic already points to the MSABA courses that go deeper into it (dashed lines). Tick where a topic is in your project and its path lights up, live. Hover or tap a topic or a course to see where it leads.</p>
+  <p class="muted" style="margin:0 0 8px">Every module already points to the MSABA courses that go deeper into it (dashed lines). Tick where a module is in your project and its path lights up, live. Hover or tap a module or a course to see where it leads.</p>
   <svg id="w12mine" role="img" aria-label="Your course roadmap"></svg>
   <div id="roadmap"></div>
 </div>
@@ -103,11 +103,11 @@
       const mine = LINKS.filter(([t, c]) => c === code && used.has(t));
       if (!mine.length) return "";
       return `<div class="rm"><h4>${esc(code)} <span>${esc(name)}</span></h4><ul>` + mine.map(([t, , why]) =>
-        `<li><b>L${title[t].lecture} ${esc(title[t].title)}</b>: ${esc(why)}</li>`).join("") + "</ul></div>";
+        `<li><b>Module ${title[t].module} · ${esc(title[t].short)}</b>: ${esc(why)}</li>`).join("") + "</ul></div>";
     }).filter(Boolean);
     document.getElementById("roadmap").innerHTML = blocks.length
       ? `<h3>Where you go deeper next</h3><div class="rmgrid">${blocks.join("")}</div>`
-      : `<p class="muted" style="margin:8px 0 0">Tick where a topic is used in your project, and the courses that go deeper into it appear here.</p>`;
+      : `<p class="muted" style="margin:8px 0 0">Tick where a module is used in your project, and the courses that go deeper into it appear here.</p>`;
   }
   document.querySelectorAll(".pick").forEach((box) => box.addEventListener("change", drawRoadmap));
   drawRoadmap();

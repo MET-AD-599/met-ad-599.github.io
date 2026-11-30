@@ -1,6 +1,6 @@
 <script>
-// Draws the course map: project places (left), the twelve topics (middle), MSABA courses (right).
-// g = {topics: [{id, title, lecture, n}], places: [{id, label, n}], courses: [{id, label, title, n}],
+// Draws the course map: project places (left), the six syllabus modules (middle), MSABA courses (right).
+// g = {topics: [{id, short, module, n}], places: [{id, label, n}], courses: [{id, label, title, n}],
 //      tp: [{t, p, n}], tc: [{t, c, n}]}. Line width = how many students drew that link.
 window.drawW12Map = function (svg, g, opt) {
   opt = opt || {};
@@ -19,7 +19,7 @@ window.drawW12Map = function (svg, g, opt) {
   const maxE = Math.max(1, ...g.tp.map((e) => e.n), ...g.tc.map((e) => e.n));
   const head = { "font-size": 13, "font-weight": 700, fill: "#6b6b6b", "letter-spacing": ".06em" };
   txt("IN YOUR PROJECT", { ...head, x: X.place, y: 16, "text-anchor": "end" });
-  txt("WHAT YOU LEARNED HERE", { ...head, x: (X.topicL + X.topicR) / 2, y: 16, "text-anchor": "middle" });
+  txt("MODULES YOU LEARNED", { ...head, x: (X.topicL + X.topicR) / 2, y: 16, "text-anchor": "middle" });
   txt("WHERE IT GOES NEXT", { ...head, x: X.course, y: 16 });
   const edges = el("g", {});
   const curve = (x1, y1, x2, y2) => { const m = (x1 + x2) / 2; return `M${x1},${y1} C${m},${y1} ${m},${y2} ${x2},${y2}`; };
@@ -60,8 +60,8 @@ window.drawW12Map = function (svg, g, opt) {
     const on = !opt.uniform || t.n;
     el("rect", { x: X.topicL, y: yT[i] - 17, width: X.topicR - X.topicL, height: 34, rx: 8,
                  fill: on ? "#1c1c1c" : "#f1f1ee", stroke: on ? "#1c1c1c" : "#d9d7d0" }, gr);
-    txt(`L${t.lecture}`, { x: X.topicL + 12, y: yT[i] + 1, "font-size": 12, "font-weight": 700, fill: on ? "#9ca3af" : "#9a9a9a", "dominant-baseline": "middle" }, gr);
-    txt(t.title, { x: X.topicL + 46, y: yT[i] + 1, "font-size": 15, "font-weight": 600, fill: on ? "#fff" : "#9a9a9a", "dominant-baseline": "middle" }, gr);
+    txt(`M${t.module}`, { x: X.topicL + 12, y: yT[i] + 1, "font-size": 12, "font-weight": 700, fill: on ? "#9ca3af" : "#9a9a9a", "dominant-baseline": "middle" }, gr);
+    txt(t.short || t.title, { x: X.topicL + 46, y: yT[i] + 1, "font-size": 15, "font-weight": 600, fill: on ? "#fff" : "#9a9a9a", "dominant-baseline": "middle" }, gr);
     if (!opt.uniform) txt(`${t.n || 0}`, { x: X.topicR - 12, y: yT[i] + 1, "text-anchor": "end", "font-size": 13, fill: "#9ca3af", "dominant-baseline": "middle" }, gr);
   });
   // hover or tap a node: only its links stay bright
@@ -91,7 +91,7 @@ window.w12Graph = function (topics, places, courses, rows, courseLinks) {   // k
   const cN = {};
   for (const e of tc) cN[e.c] = (cN[e.c] || 0) + e.n;
   return {
-    topics: topics.map((t) => ({ id: t.id, title: t.title, lecture: t.lecture, n: cnt["U" + t.id] || 0 })),
+    topics: topics.map((t) => ({ id: t.id, title: t.title, short: t.short, module: t.module, n: cnt["U" + t.id] || 0 })),
     places: places.map(([id, label]) => ({ id, label, n: cnt["P" + id] || 0 })),
     courses: courses.map(([id, title]) => ({ id, label: id, title, n: cN[id] || 0 })),
     tp, tc,

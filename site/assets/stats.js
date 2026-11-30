@@ -412,7 +412,7 @@ function w12(d) {
     for (const p of r.places || []) {
       add("P" + p); add(r.topic_id + "|" + p);
       const why = (r.reasons || {})[p];
-      if (why) sentences.push({ lecture: byId[r.topic_id]?.lecture, title: byId[r.topic_id]?.title || r.topic_id, place: label[p] || p, why });
+      if (why) sentences.push({ module: byId[r.topic_id]?.module, title: byId[r.topic_id]?.short || r.topic_id, place: label[p] || p, why });
     }
   }
   const tp = [];
@@ -421,7 +421,7 @@ function w12(d) {
   const cN = {};
   for (const e of tc) cN[e.c] = (cN[e.c] || 0) + e.n;
   const graph = {
-    topics: topics.map((t) => ({ id: t.id, title: t.title, lecture: t.lecture, n: cnt["U" + t.id] || 0 })),
+    topics: topics.map((t) => ({ id: t.id, title: t.title, short: t.short, module: t.module, n: cnt["U" + t.id] || 0 })),
     places: d.places.map(([id, l]) => ({ id, label: l, n: cnt["P" + id] || 0 })),
     courses: d.courses.map(([id, ttl]) => ({ id, label: id, title: ttl, n: cN[id] || 0 })),
     tp, tc,
@@ -437,7 +437,7 @@ function w12(d) {
     top_course: best(graph.courses),
     most_used: best(graph.topics.filter((t) => t.n)),
     least_used: graph.topics.reduce((a, b) => (a === null || b.n < a.n ? b : a), null),
-    unused: topics.filter((t) => !cnt["U" + t.id]).map((t) => t.title),
+    unused: topics.filter((t) => !cnt["U" + t.id]).map((t) => `Module ${t.module} (${t.short})`),
     sentences: sentences.slice(0, 16),
   };
 }

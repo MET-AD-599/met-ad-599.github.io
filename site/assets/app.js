@@ -48,7 +48,7 @@ export async function call(route, args = {}) {
 // ---- routes: [method, pattern, spec] -----------------------------------------------------------------
 // spec.rpc  : the app.r_<rpc> function to call      spec.tpl : template to render with its result
 // spec.prep : extra context derived in the browser   spec.download : turns the result into a file
-const W = (slug) => ({ w01: "w01", w02: "w02", w03: "w03", w04: "w04", w05: "w05", w06: "w06", w07: "w07", w08: "w08", w09: "w09", w10: "w10", w11: "w11" }[slug]);
+const W = (slug) => ({ w01: "w01", w02: "w02", w03: "w03", w04: "w04", w05: "w05", w06: "w06", w07: "w07", w08: "w08", w09: "w09", w10: "w10", w11: "w11", w12: "w12" }[slug]);
 const ROUTES = [
   ["GET", "/", { rpc: "home", tpl: "index.html", prep: (c) => {   // listed here if app.lectures lacks it (Week 11 is in app.lectures)
     let items = c.items || [];
@@ -161,7 +161,24 @@ const ROUTES = [
   ["POST", "/w11/answers", { rpc: "w11_answers" }],
   ["GET", "/w11/explore", { rpc: "me", tpl: "w11/explore.html" }],
   ["GET", "/w11/Lecture10_11_notebook.ipynb", { rpc: "file", args: () => ({ slug: "w11", name: "Lecture10_11_notebook.ipynb" }) }],
+  // w12: the course map. /w12/ = each student maps the twelve topics to project notebooks and next courses (sign-in)
+  ["GET", "/w12/", { rpc: "w12_index", tpl: "w12/index.html", prep: w12Prep }],
+  ["POST", "/w12/save", { rpc: "w12_save" }],
+  ["GET", "/w12/Lecture12_notebook.ipynb", { rpc: "file", args: () => ({ slug: "w12", name: "Lecture12_notebook.ipynb" }) }],
 ];
+
+// w12: one card per topic, each place and course with its saved state; mine_rows feeds the student's own map
+function w12Prep(c) {
+  const mine = c.mine || {};
+  const cards = (c.topics || []).map((t) => {
+    const m = mine[t.id] || { places: [], courses: [], note: "" };
+    return { ...t, done: t.id in mine, note: m.note || "",
+      places: (c.places || []).map(([id, label]) => ({ id, label, on: m.places.includes(id) })),
+      courses: (c.courses || []).map(([id, title, about]) => ({ id, title, about, on: m.courses.includes(id) })) };
+  });
+  const mine_rows = Object.entries(mine).map(([topic_id, m]) => ({ topic_id, places: m.places, courses: m.courses }));
+  return { cards, mine_rows };
+}
 
 // w08 Team Working Document: each section's fields with their saved values, ready for the template
 function docSecs(session, data, members, project) {
@@ -285,6 +302,7 @@ const ENDPOINTS = {
   "week09.index": "/w09/", "week09.save": "/w09/save",
   "week10.index": "/w10/", "week10.date": "/w10/date", "week10.save": "/w10/save", "week10.etl": "/w10/etl",
   "week11.index": "/w11/", "week11.answers": "/w11/answers", "week11.explore": "/w11/explore", "week11.notebook": "/w11/Lecture10_11_notebook.ipynb",
+  "week12.index": "/w12/", "week12.save": "/w12/save", "week12.notebook": "/w12/Lecture12_notebook.ipynb",
   "admin.w09_live": "/admin/w09/analytics", "admin.w09_control": "/admin/w09/control", "admin.w09_section": "/admin/w09/section",
   "admin.project_key": "/admin/project/key",
 };

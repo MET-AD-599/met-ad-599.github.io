@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}AD 599 · Week 12 · Course map{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}
+<style>
+  .wrap.wide { max-width: 1240px; }
+  .intro ol { margin: 6px 0 0; padding-left: 20px; } .intro li { margin: 3px 0; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; }
+  .tcard { margin: 0; padding: 16px 18px; }
+  .tcard .part { font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+  .tcard h3 { margin: 2px 0 0; font-size: 1.08rem; }
+  .tcard .covers { margin: 0 0 8px; color: var(--muted); font-size: .88rem; }
+  .tcard .lab { font-size: .8rem; font-weight: 700; margin: 10px 0 4px; }
+  .pick { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pick label { cursor: pointer; }
+  .pick input { position: absolute; opacity: 0; pointer-events: none; }
+  .pick span { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; font-size: .84rem; background: #fff; user-select: none; }
+  .pick.pl input:checked + span { background: #3b6fd1; border-color: #3b6fd1; color: #fff; }
+  .pick.pl input[value=none]:checked + span { background: #7f8c8d; border-color: #7f8c8d; }
+  .pick.co input:checked + span { background: #e0913b; border-color: #e0913b; color: #fff; }
+  .pick input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .tcard input[type=text] { margin-top: 10px; padding: 7px 10px; font-size: .88rem; }
+  .tcard.done { border-color: #b8c7e8; }
+  .legend { columns: 2; padding-left: 18px; margin: 6px 0 0; font-size: .88rem; } .legend li { margin: 3px 0; break-inside: avoid; }
+  @media (max-width: 700px) { .legend { columns: 1; } }
+  .savebar { position: sticky; bottom: 0; background: var(--bg); padding: 4px 0 10px; }
+  .savebar button.primary { margin-top: 10px; }
+  #mymap svg { width: 100%; height: auto; display: block; }
+</style>
+{% endblock %}
+{% block body %}
+<header><h1>Week 12 · Course map</h1><span class="course">{{ course }}</span></header>
+{% set msgs = get_flashed_messages() %}{% for m in msgs %}<p class="flash">{{ m }}</p>{% endfor %}
+{% if saved %}<p class="flash">Saved{% if last %} at {{ last.slice(11, 16) }} UTC{% endif %}. You can keep editing.</p>{% endif %}
+
+<div class="card intro">
+  <p style="margin:0">Twelve lectures, one card each. For every topic, mark:</p>
+  <ol>
+    <li><b style="color:#3b6fd1">Where it is in your project</b>: which notebook uses it, or <i>Not in our project</i></li>
+    <li><b style="color:#c0751f">Which courses use it next</b>: the MSABA courses where you expect to need it again</li>
+    <li>If you can, one example from your project in a few words</li>
+  </ol>
+  <p class="muted" style="margin:8px 0 0">There are no right answers. Only you see your map; the class map on the screen has no names. Save as often as you like. {{ n_done }} of {{ topics|length }} topics mapped.</p>
+  <div style="margin-top:10px"><a class="btn" href="{{ url_for('week12.notebook') }}">⬇ Lecture12_notebook.ipynb</a> <span class="muted" style="font-size:.85rem">tonight's notebook: porting Chinook to DuckDB, then your own team.db</span></div>
+</div>
+
+<details class="card"><summary><b>What each course covers</b></summary>
+  <ul class="legend">{% for c in courses %}<li><b>{{ c[0] }}</b> {{ c[1] }}: <span class="muted">{{ c[2] }}</span></li>{% endfor %}</ul>
+</details>
+
+<form method="post" action="{{ url_for('week12.save') }}">
+<div class="cards">
+{% for t in cards %}
+<div class="card tcard{% if t.done %} done{% endif %}" id="{{ t.id }}">
+  <div class="part">Lecture {{ t.lecture }} · Module {{ t.module }}</div>
+  <h3>{{ t.title }}</h3>
+  <p class="covers">{{ t.covers }}</p>
+  <div class="lab">Where is it in your project?</div>
+  <div class="pick pl" data-topic="{{ t.id }}">{% for p in t.places %}<label><input type="checkbox" name="p_{{ t.id }}" value="{{ p.id }}"{% if p.on %} checked{% endif %}><span>{{ p.label }}</span></label>{% endfor %}</div>
+  <div class="lab">Which courses use it next?</div>
+  <div class="pick co">{% for c in t.courses %}<label title="{{ c.title }}: {{ c.about }}"><input type="checkbox" name="c_{{ t.id }}" value="{{ c.id }}"{% if c.on %} checked{% endif %}><span>{{ c.id }}</span></label>{% endfor %}</div>
+  <input type="text" name="n_{{ t.id }}" maxlength="200" value="{{ t.note }}" placeholder="One example from your project (optional)">
+</div>
+{% endfor %}
+</div>
+<div class="savebar"><button class="primary" type="submit">Save my map</button></div>
+</form>
+
+<div class="card" id="mymap">
+  <h2 style="margin:0 0 4px;font-size:1.1rem">Your map</h2>
+  {% if n_done %}<p class="muted" style="margin:0 0 8px">What you saved. Hover a topic or a course to see its links.</p><svg id="w12mine" role="img" aria-label="Your course map"></svg>
+  {% else %}<p class="muted" style="margin:0">Save your first card and your map appears here.</p>{% endif %}
+</div>
+{% include "w12/_map.html" %}
+<script>
+  // "Not in our project" and the notebooks exclude each other
+  document.querySelectorAll(".pick.pl").forEach((box) => box.addEventListener("change", (e) => {
+    if (!e.target.checked) return;
+    box.querySelectorAll("input").forEach((i) => {
+      if (i !== e.target && (e.target.value === "none" || i.value === "none")) i.checked = false;
+    });
+  }));
+  const svg = document.getElementById("w12mine");
+  if (svg) window.drawW12Map(svg, window.w12Graph({{ topics|tojson }}, {{ places|tojson }}, {{ courses|tojson }}, {{ mine_rows|tojson }}), { uniform: true, rowH: 40 });
+</script>
+{% endblock %}

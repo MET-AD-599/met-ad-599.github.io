@@ -29,7 +29,7 @@
 <header><h1>Where AD 599 goes next</h1><span class="course">{{ course }}</span></header>
 <div class="live-top noprint">
   {% if open %}<span class="pill ok">open</span>{% else %}<span class="pill">closed</span>{% endif %}
-  <span class="count">{{ s.n_real }} of {{ s.n_roster }} students mapping{% if s.n_rehearsal %} · {{ s.n_rehearsal }} rehearsal{% endif %} · {{ s.n_links }} links drawn</span>
+  <span class="count">{{ s.n_real }} of {{ s.n_roster }} students mapping{% if s.n_rehearsal %} · {{ s.n_rehearsal }} rehearsal{% endif %} · {{ s.n_sentences }} sentences</span>
   <span style="flex:1"></span>
   <a href="{{ url_for('admin.submissions', slug=slug) }}">submissions</a>
   <a href="{{ url_for('admin.export_csv', slug=slug) }}">⬇ csv</a>
@@ -39,27 +39,27 @@
 <div class="card"><p class="empty" style="margin:0">Nobody has saved a map on <strong>/w12/</strong> yet. To rehearse, seed fake students from the <a href="{{ url_for('admin.submissions', slug=slug) }}">submissions page</a>, then delete them before class.</p></div>
 {% else %}
 <div class="tiles">
-  <div class="tile"><div class="v">{{ s.top_course.id if s.top_course else '·' }}</div><div class="k">most linked course{% if s.top_course %}: {{ s.top_course.n }} links{% endif %}</div></div>
-  <div class="tile"><div class="v" style="font-size:1.2rem;line-height:1.3">{{ s.top_edge.title if s.top_edge else '·' }}</div><div class="k">{% if s.top_edge %}to {{ s.top_edge.c }}: the strongest link ({{ s.top_edge.n }}){% endif %}</div></div>
-  <div class="tile"><div class="v" style="font-size:1.2rem;line-height:1.3">{{ s.most_used.title if s.most_used else '·' }}</div><div class="k">{% if s.most_used %}used in the most projects ({{ s.most_used.n }}){% endif %}</div></div>
+  <div class="tile"><div class="v" style="font-size:1.2rem;line-height:1.3">{{ s.most_used.title if s.most_used else '·' }}</div><div class="k">{% if s.most_used %}used in the most projects ({{ s.most_used.n }} students){% endif %}</div></div>
   <div class="tile"><div class="v" style="font-size:1.2rem;line-height:1.3">{{ s.most_none.title if s.most_none else '·' }}</div><div class="k">{% if s.most_none %}most often "not in our project" ({{ s.most_none.n }}){% endif %}</div></div>
+  <div class="tile"><div class="v">{{ s.top_course.id if s.top_course else '·' }}</div><div class="k">{% if s.top_course %}where this class's work leads most ({{ s.top_course.title }}){% endif %}</div></div>
+  <div class="tile"><div class="v">{{ s.n_sentences }}</div><div class="k">sentences written</div></div>
 </div>
 <div class="card" style="padding:14px 16px">
   <svg id="w12class" role="img" aria-label="Class course map"></svg>
-  <p class="muted" style="margin:4px 0 0;font-size:.85rem">Line width: how many students drew that link. Hover or tap a topic, a notebook or a course to see only its links.</p>
+  <p class="muted" style="margin:4px 0 0;font-size:.85rem">Left: where the class used each topic (line width: students). Right: the courses that build on each topic, weighted by how many students used it. Hover a line to see why they connect.</p>
 </div>
 <div class="cols">
   <div class="card">
-    <h2 style="margin:0 0 8px;font-size:1.15rem">Courses, by links from AD 599</h2>
+    <h2 style="margin:0 0 8px;font-size:1.15rem">Where this class's work leads</h2>
     {% for c in s.by_course %}
     <div class="hb"><div><b>{{ c.id }}</b><small>{{ c.title }}</small></div><div class="trk"><span class="fill" style="width:{{ c.w }}%"></span></div><div class="v">{{ c.n }}</div></div>
     {% endfor %}
   </div>
   <div class="card">
-    <h2 style="margin:0 0 8px;font-size:1.15rem">Examples from your projects</h2>
-    {% if s.notes|length %}<ul class="notes">{% for x in s.notes %}<li><b>L{{ x.lecture }} · {{ x.title }}</b>{{ x.note }}</li>{% endfor %}</ul>
-    {% else %}<p class="empty" style="margin:0">No examples yet.</p>{% endif %}
-    {% if s.orphans|length %}<p class="muted" style="margin:12px 0 0">No course link yet: {{ s.orphans|join(', ') }}</p>{% endif %}
+    <h2 style="margin:0 0 8px;font-size:1.15rem">In your words</h2>
+    {% if s.sentences|length %}<ul class="notes">{% for x in s.sentences %}<li><b>L{{ x.lecture }} · {{ x.title }} · {{ x.place }}</b>{{ x.why }}</li>{% endfor %}</ul>
+    {% else %}<p class="empty" style="margin:0">No sentences yet.</p>{% endif %}
+    {% if s.unused|length %}<p class="muted" style="margin:12px 0 0">Not used in any project yet: {{ s.unused|join(', ') }}</p>{% endif %}
   </div>
 </div>
 {% endif %}

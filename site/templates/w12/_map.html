@@ -28,7 +28,9 @@ window.drawW12Map = function (svg, g, opt) {
     if (!e.n) return;
     const p = el("path", { d, fill: "none", stroke: color, "stroke-width": opt.uniform ? 3 : 1.5 + 12 * e.n / maxE,
                            "stroke-opacity": opt.uniform ? 0.7 : 0.18 + 0.62 * e.n / maxE, "stroke-linecap": "round" }, edges);
-    const t = document.createElementNS(NS, "title"); t.textContent = `${e.n} student${e.n === 1 ? "" : "s"}`; p.appendChild(t);
+    const t = document.createElementNS(NS, "title");
+    t.textContent = opt.uniform ? (e.why || "") : `${e.n} student${e.n === 1 ? "" : "s"}${e.why ? ": " + e.why : ""}`;
+    p.appendChild(t);
     paths.push({ p, ends });
   };
   for (const e of g.tp) if (e.t in iT && e.p in iP)
@@ -49,7 +51,7 @@ window.drawW12Map = function (svg, g, opt) {
     opt.uniform ? "" : `${p.n || 0}`, "end", p.id === "none" ? "#9a9a9a" : "#3b6fd1"));
   const short = (s) => (s.length > 30 ? s.slice(0, 29) + "…" : s);
   g.courses.forEach((c, i) => node(c.id, X.course, yC[i], opt.uniform ? 7 : 5 + 9 * (c.n || 0) / mC, c.label,
-    opt.uniform ? short(c.title) : `${short(c.title)} · ${c.n || 0}`, "start", "#e0913b"));
+    opt.uniform ? short(c.title) : `${short(c.title)} · ${c.n || 0}`, "start", opt.uniform && !c.n ? "#d9d7d0" : "#e0913b"));
   g.topics.forEach((t, i) => {
     const gr = el("g", { "data-id": t.id, style: "cursor:pointer" });
     const on = !opt.uniform || t.n;
@@ -68,23 +70,23 @@ window.drawW12Map = function (svg, g, opt) {
   });
 };
 
-// counts for the map from rows of {topic_id, places, courses}
-window.w12Graph = function (topics, places, courses, rows) {
+// counts for the map from rows of {topic_id, places}; a topic used in the project (any place but "none")
+// leads to its courses through courseLinks [[topic, course, why]]
+window.w12Graph = function (topics, places, courses, rows, courseLinks) {
   const cnt = {}, add = (k) => { cnt[k] = (cnt[k] || 0) + 1; };
   for (const r of rows) {
-    add("T" + r.topic_id);
-    for (const p of r.places || []) { add("P" + p); add(r.topic_id + "|p|" + p); }
-    for (const c of r.courses || []) { add("C" + c); add(r.topic_id + "|c|" + c); }
+    if ((r.places || []).some((p) => p !== "none")) add("U" + r.topic_id);
+    for (const p of r.places || []) { add("P" + p); add(r.topic_id + "|" + p); }
   }
-  const tp = [], tc = [];
-  for (const t of topics) {
-    for (const [p] of places) if (cnt[t.id + "|p|" + p]) tp.push({ t: t.id, p, n: cnt[t.id + "|p|" + p] });
-    for (const [c] of courses) if (cnt[t.id + "|c|" + c]) tc.push({ t: t.id, c, n: cnt[t.id + "|c|" + c] });
-  }
+  const tp = [];
+  for (const t of topics) for (const [p] of places) if (cnt[t.id + "|" + p]) tp.push({ t: t.id, p, n: cnt[t.id + "|" + p] });
+  const tc = (courseLinks || []).map(([t, c, why]) => ({ t, c, why, n: cnt["U" + t] || 0 })).filter((e) => e.n);
+  const cN = {};
+  for (const e of tc) cN[e.c] = (cN[e.c] || 0) + e.n;
   return {
-    topics: topics.map((t) => ({ id: t.id, title: t.title, lecture: t.lecture, n: cnt["T" + t.id] || 0 })),
+    topics: topics.map((t) => ({ id: t.id, title: t.title, lecture: t.lecture, n: cnt["U" + t.id] || 0 })),
     places: places.map(([id, label]) => ({ id, label, n: cnt["P" + id] || 0 })),
-    courses: courses.map(([id, title]) => ({ id, label: id, title, n: cnt["C" + id] || 0 })),
+    courses: courses.map(([id, title]) => ({ id, label: id, title, n: cN[id] || 0 })),
     tp, tc,
   };
 };

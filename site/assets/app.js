@@ -161,22 +161,21 @@ const ROUTES = [
   ["POST", "/w11/answers", { rpc: "w11_answers" }],
   ["GET", "/w11/explore", { rpc: "me", tpl: "w11/explore.html" }],
   ["GET", "/w11/Lecture10_11_notebook.ipynb", { rpc: "file", args: () => ({ slug: "w11", name: "Lecture10_11_notebook.ipynb" }) }],
-  // w12: the course map. /w12/ = each student maps the twelve topics to project notebooks and next courses (sign-in)
+  // w12: the course map. /w12/ = each student maps the twelve topics to their project, one sentence per place (sign-in)
   ["GET", "/w12/", { rpc: "w12_index", tpl: "w12/index.html", prep: w12Prep }],
   ["POST", "/w12/save", { rpc: "w12_save" }],
   ["GET", "/w12/Lecture12_notebook.ipynb", { rpc: "file", args: () => ({ slug: "w12", name: "Lecture12_notebook.ipynb" }) }],
 ];
 
-// w12: one card per topic, each place and course with its saved state; mine_rows feeds the student's own map
+// w12: one card per topic, each place with its saved state and sentence; mine_rows feeds the student's own map
 function w12Prep(c) {
   const mine = c.mine || {};
   const cards = (c.topics || []).map((t) => {
-    const m = mine[t.id] || { places: [], courses: [], note: "" };
-    return { ...t, done: t.id in mine, note: m.note || "",
-      places: (c.places || []).map(([id, label]) => ({ id, label, on: m.places.includes(id) })),
-      courses: (c.courses || []).map(([id, title, about]) => ({ id, title, about, on: m.courses.includes(id) })) };
+    const m = mine[t.id] || { places: [], reasons: {} };
+    return { ...t, done: t.id in mine,
+      places: (c.places || []).map(([id, label]) => ({ id, label, on: m.places.includes(id), reason: (m.reasons || {})[id] || "" })) };
   });
-  const mine_rows = Object.entries(mine).map(([topic_id, m]) => ({ topic_id, places: m.places, courses: m.courses }));
+  const mine_rows = Object.entries(mine).map(([topic_id, m]) => ({ topic_id, places: m.places }));
   return { cards, mine_rows };
 }
 

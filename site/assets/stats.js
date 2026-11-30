@@ -399,43 +399,47 @@ function w10(d) {
   return { n, n_roster: d.n_roster, rows, top: ranked[0] || null, n_kinds: ranked.length, answers };
 }
 
-// w12: the course map. Per topic, how many students linked it to each project notebook and each course (no names)
+// w12: the course map. Per topic, how many students used it where (no names). Courses are not chosen by students:
+// each topic's course links (d.course_links) carry the number of students who used that topic in their project.
 function w12(d) {
   const links = d.links || [];
+  const topics = d.topics, byId = Object.fromEntries(topics.map((t) => [t.id, t]));
+  const label = Object.fromEntries(d.places.map(([id, l]) => [id, l]));
   const cnt = {}, add = (k) => { cnt[k] = (cnt[k] || 0) + 1; };
+  const sentences = [];
   for (const r of links) {
     if ((r.places || []).some((p) => p !== "none")) add("U" + r.topic_id);
-    for (const p of r.places || []) { add("P" + p); add(r.topic_id + "|p|" + p); }
-    for (const c of r.courses || []) { add("C" + c); add(r.topic_id + "|c|" + c); add("TC" + r.topic_id); }
+    for (const p of r.places || []) {
+      add("P" + p); add(r.topic_id + "|" + p);
+      const why = (r.reasons || {})[p];
+      if (why) sentences.push({ lecture: byId[r.topic_id]?.lecture, title: byId[r.topic_id]?.title || r.topic_id, place: label[p] || p, why });
+    }
   }
-  const topics = d.topics, title = Object.fromEntries(topics.map((t) => [t.id, t]));
-  const tp = [], tc = [];
-  for (const t of topics) {
-    for (const [p] of d.places) if (cnt[t.id + "|p|" + p]) tp.push({ t: t.id, p, n: cnt[t.id + "|p|" + p] });
-    for (const [c] of d.courses) if (cnt[t.id + "|c|" + c]) tc.push({ t: t.id, c, n: cnt[t.id + "|c|" + c] });
-  }
+  const tp = [];
+  for (const t of topics) for (const [p] of d.places) if (cnt[t.id + "|" + p]) tp.push({ t: t.id, p, n: cnt[t.id + "|" + p] });
+  const tc = (d.course_links || []).map(([t, c, why]) => ({ t, c, why, n: cnt["U" + t] || 0 })).filter((e) => e.n);
+  const cN = {};
+  for (const e of tc) cN[e.c] = (cN[e.c] || 0) + e.n;
   const graph = {
-    topics: topics.map((t) => ({ id: t.id, title: t.title, lecture: t.lecture, n: (cnt["U" + t.id] || 0) })),
-    places: d.places.map(([id, label]) => ({ id, label, n: cnt["P" + id] || 0 })),
-    courses: d.courses.map(([id, ttl]) => ({ id, label: id, title: ttl, n: cnt["C" + id] || 0 })),
+    topics: topics.map((t) => ({ id: t.id, title: t.title, lecture: t.lecture, n: cnt["U" + t.id] || 0 })),
+    places: d.places.map(([id, l]) => ({ id, label: l, n: cnt["P" + id] || 0 })),
+    courses: d.courses.map(([id, ttl]) => ({ id, label: id, title: ttl, n: cN[id] || 0 })),
     tp, tc,
   };
   const best = (xs) => xs.reduce((a, b) => (b.n > (a ? a.n : 0) ? b : a), null);
-  const top_edge = best(tc);
   const maxC = Math.max(1, ...graph.courses.map((c) => c.n));
   const by_course = [...graph.courses].sort((a, b) => b.n - a.n || cmp(a.id, b.id)).map((c) => ({ ...c, w: Math.round((100 * c.n) / maxC) }));
   const students = new Set(links.map((r) => r.student_id));
   const none = tp.filter((e) => e.p === "none");
   return {
-    n_students: students.size, n_real: [...students].filter((x) => x > 0).length, n_rehearsal: [...students].filter((x) => x < 0).length, n_roster: d.n_roster,
-    n_links: [...tp, ...tc].reduce((a, e) => a + e.n, 0),
-    graph, by_course,
+    n_students: students.size, n_real: [...students].filter((x) => x > 0).length,
+    n_rehearsal: [...students].filter((x) => x < 0).length, n_roster: d.n_roster,
+    n_sentences: sentences.length, graph, by_course,
     top_course: best(graph.courses),
-    top_edge: top_edge ? { ...top_edge, title: title[top_edge.t].title } : null,
     most_used: best(graph.topics.filter((t) => t.n)),
-    most_none: (() => { const e = best(none); return e ? { n: e.n, title: title[e.t].title } : null; })(),
-    orphans: topics.filter((t) => !cnt["TC" + t.id]).map((t) => t.title),
-    notes: links.filter((r) => r.note).slice(0, 14).map((r) => ({ note: r.note, title: title[r.topic_id]?.title || r.topic_id, lecture: title[r.topic_id]?.lecture })),
+    most_none: (() => { const e = best(none); return e ? { n: e.n, title: byId[e.t].title } : null; })(),
+    unused: topics.filter((t) => !cnt["U" + t.id]).map((t) => t.title),
+    sentences: sentences.slice(0, 16),
   };
 }
 

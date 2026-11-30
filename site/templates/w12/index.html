@@ -87,6 +87,6 @@
     if (e.target.checked) { const w = document.querySelector(`.why[data-for="${box.dataset.topic}_${e.target.value}"] input`); if (w) w.focus(); }
   }));
   const svg = document.getElementById("w12mine");
-  if (svg) window.drawW12Map(svg, window.w12Graph({{ topics|tojson }}, {{ places|tojson }}, {{ courses|tojson }}, {{ mine_rows|tojson }}, {{ course_links|tojson }}), { uniform: true, rowH: 40 });
+  if (svg) window.drawW12Map(svg, window.w12Graph({{ topics|tojson }}, {{ places|tojson }}, {{ courses|tojson }}, {{ mine_rows|tojson }}, {{ (course_links or [])|tojson }}), { uniform: true, rowH: 40 });
 </script>
 {% endblock %}

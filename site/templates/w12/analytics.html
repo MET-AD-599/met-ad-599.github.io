@@ -40,7 +40,7 @@
 {% else %}
 <div class="tiles">
   <div class="tile"><div class="v" style="font-size:1.2rem;line-height:1.3">{{ s.most_used.title if s.most_used else '·' }}</div><div class="k">{% if s.most_used %}used in the most projects ({{ s.most_used.n }} students){% endif %}</div></div>
-  <div class="tile"><div class="v" style="font-size:1.2rem;line-height:1.3">{{ s.most_none.title if s.most_none else '·' }}</div><div class="k">{% if s.most_none %}most often "not in our project" ({{ s.most_none.n }}){% endif %}</div></div>
+  <div class="tile"><div class="v" style="font-size:1.2rem;line-height:1.3">{{ s.least_used.title if s.least_used else '·' }}</div><div class="k">{% if s.least_used %}used in the fewest projects ({{ s.least_used.n }} students){% endif %}</div></div>
   <div class="tile"><div class="v">{{ s.top_course.id if s.top_course else '·' }}</div><div class="k">{% if s.top_course %}where this class's work leads most ({{ s.top_course.title }}){% endif %}</div></div>
   <div class="tile"><div class="v">{{ s.n_sentences }}</div><div class="k">sentences written</div></div>
 </div>

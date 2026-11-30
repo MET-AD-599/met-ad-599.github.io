@@ -16,11 +16,9 @@
   .pick input { position: absolute; opacity: 0; pointer-events: none; }
   .pick span { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; font-size: .84rem; background: #fff; user-select: none; }
   .pick input:checked + span { background: #3b6fd1; border-color: #3b6fd1; color: #fff; }
-  .pick input[value=none]:checked + span { background: #7f8c8d; border-color: #7f8c8d; }
   .pick input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 1px; }
   .why { margin-top: 8px; }
   .why label { display: block; font-size: .78rem; font-weight: 700; color: #3b6fd1; margin: 0 0 2px; }
-  .why.none label { color: #6b6b6b; }
   .why input { padding: 7px 10px; font-size: .88rem; }
   .why input:invalid:not(:placeholder-shown) { border-color: #e0913b; }
   .tcard.done { border-color: #b8c7e8; }
@@ -42,8 +40,8 @@
 <div class="card intro">
   <p style="margin:0">Twelve lectures, one card each. For every topic:</p>
   <ol>
-    <li><b style="color:#3b6fd1">Tick where it is in your project</b>: the notebook that uses it, your own notebook, or <i>Not in our project</i></li>
-    <li><b>For every place you tick, write one sentence</b> saying how it is used there (or why it is not used)</li>
+    <li><b style="color:#3b6fd1">Tick where it is in your project</b>: the project notebooks that use it (01 Store, 02 Model, 03 Measure, 04 Deliver)</li>
+    <li><b>For every notebook you tick, write one sentence</b> saying how the topic is used there</li>
   </ol>
   <p class="muted" style="margin:8px 0 0">Your roadmap below shows, as you tick, which MSABA courses go deeper into each topic you used. Only you see your map; the class map on the screen has no names. Save as often as you like. {{ n_done }} of {{ topics|length }} topics mapped.</p>
   <div style="margin-top:10px"><a class="btn" href="{{ url_for('week12.notebook') }}">⬇ Lecture12_notebook.ipynb</a> <span class="muted" style="font-size:.85rem">tonight's notebook: serving Chinook with DuckDB and Polars</span></div>
@@ -59,8 +57,8 @@
   <div class="lab">Where is it in your project?</div>
   <div class="pick" data-topic="{{ t.id }}">{% for p in t.places %}<label><input type="checkbox" name="p_{{ t.id }}" value="{{ p.id }}"{% if p.on %} checked{% endif %}><span>{{ p.label }}</span></label>{% endfor %}</div>
   {% for p in t.places %}
-  <div class="why{% if p.id == 'none' %} none{% endif %}" data-for="{{ t.id }}_{{ p.id }}"{% if not p.on %} hidden{% endif %}>
-    <label for="r_{{ t.id }}_{{ p.id }}">{{ p.label }}: {% if p.id == 'none' %}why not?{% else %}how is it used there?{% endif %}</label>
+  <div class="why" data-for="{{ t.id }}_{{ p.id }}"{% if not p.on %} hidden{% endif %}>
+    <label for="r_{{ t.id }}_{{ p.id }}">{{ p.label }}: how is it used there?</label>
     <input type="text" id="r_{{ t.id }}_{{ p.id }}" name="r_{{ t.id }}_{{ p.id }}" maxlength="250" value="{{ p.reason }}"
            placeholder="One sentence, at least three words" pattern="\s*\S+\s+\S+\s+\S+.*" required{% if not p.on %} disabled{% endif %}>
   </div>
@@ -79,16 +77,13 @@
 </div>
 {% include "w12/_map.html" %}
 <script>
-  // a ticked place shows its sentence box (required); "Not in our project" and the notebooks exclude each other
+  // a ticked notebook shows its sentence box (required)
   const sync = (box) => box.querySelectorAll("input[type=checkbox]").forEach((i) => {
     const why = document.querySelector(`.why[data-for="${box.dataset.topic}_${i.value}"]`);
     why.hidden = !i.checked;
     why.querySelector("input").disabled = !i.checked;
   });
   document.querySelectorAll(".pick").forEach((box) => box.addEventListener("change", (e) => {
-    if (e.target.checked) box.querySelectorAll("input[type=checkbox]").forEach((i) => {
-      if (i !== e.target && (e.target.value === "none" || i.value === "none")) i.checked = false;
-    });
     sync(box);
     if (e.target.checked) { const w = document.querySelector(`.why[data-for="${box.dataset.topic}_${e.target.value}"] input`); if (w) w.focus(); }
   }));

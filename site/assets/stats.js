@@ -430,14 +430,13 @@ function w12(d) {
   const maxC = Math.max(1, ...graph.courses.map((c) => c.n));
   const by_course = [...graph.courses].sort((a, b) => b.n - a.n || cmp(a.id, b.id)).map((c) => ({ ...c, w: Math.round((100 * c.n) / maxC) }));
   const students = new Set(links.map((r) => r.student_id));
-  const none = tp.filter((e) => e.p === "none");
   return {
     n_students: students.size, n_real: [...students].filter((x) => x > 0).length,
     n_rehearsal: [...students].filter((x) => x < 0).length, n_roster: d.n_roster,
     n_sentences: sentences.length, graph, by_course,
     top_course: best(graph.courses),
     most_used: best(graph.topics.filter((t) => t.n)),
-    most_none: (() => { const e = best(none); return e ? { n: e.n, title: byId[e.t].title } : null; })(),
+    least_used: graph.topics.reduce((a, b) => (a === null || b.n < a.n ? b : a), null),
     unused: topics.filter((t) => !cnt["U" + t.id]).map((t) => t.title),
     sentences: sentences.slice(0, 16),
   };

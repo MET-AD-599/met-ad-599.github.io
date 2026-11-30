@@ -25,13 +25,16 @@ window.drawW12Map = function (svg, g, opt) {
   const curve = (x1, y1, x2, y2) => { const m = (x1 + x2) / 2; return `M${x1},${y1} C${m},${y1} ${m},${y2} ${x2},${y2}`; };
   const paths = [];
   const addEdge = (d, color, e, ends) => {
-    if (!e.n) return;
-    const p = el("path", { d, fill: "none", stroke: color, "stroke-width": opt.uniform ? 3 : 1.5 + 12 * e.n / maxE,
-                           "stroke-opacity": opt.uniform ? 0.7 : 0.18 + 0.62 * e.n / maxE, "stroke-linecap": "round" }, edges);
+    if (!e.n && !opt.roadmap) return;
+    const faint = !e.n;                      // roadmap mode: a link from a topic you have not used yet
+    const p = el("path", { d, fill: "none", stroke: color,
+                           "stroke-width": faint ? 1.5 : opt.uniform ? 3 : 1.5 + 12 * e.n / maxE,
+                           "stroke-opacity": faint ? 0.22 : opt.uniform ? 0.75 : 0.18 + 0.62 * e.n / maxE,
+                           "stroke-dasharray": faint ? "4 5" : "none", "stroke-linecap": "round" }, edges);
     const t = document.createElementNS(NS, "title");
     t.textContent = opt.uniform ? (e.why || "") : `${e.n} student${e.n === 1 ? "" : "s"}${e.why ? ": " + e.why : ""}`;
     p.appendChild(t);
-    paths.push({ p, ends });
+    paths.push({ p, ends, faint });
   };
   for (const e of g.tp) if (e.t in iT && e.p in iP)
     addEdge(curve(X.place + 8, yP[iP[e.p]], X.topicL, yT[iT[e.t]]), e.p === "none" ? "#9a9a9a" : "#3b6fd1", e, [e.t, e.p]);
@@ -62,7 +65,11 @@ window.drawW12Map = function (svg, g, opt) {
     if (!opt.uniform) txt(`${t.n || 0}`, { x: X.topicR - 12, y: yT[i] + 1, "text-anchor": "end", "font-size": 13, fill: "#9ca3af", "dominant-baseline": "middle" }, gr);
   });
   // hover or tap a node: only its links stay bright
-  const focus = (id) => { for (const { p, ends } of paths) p.style.opacity = !id || ends.includes(id) ? 1 : 0.06; };
+  const focus = (id) => { for (const { p, ends, faint } of paths) {
+    const on = !id || ends.includes(id);
+    p.style.opacity = on ? 1 : 0.06;
+    if (faint) p.setAttribute("stroke-opacity", id && on ? 0.8 : 0.22);       // hovering lights up the roadmap
+  } };
   svg.querySelectorAll("g[data-id]").forEach((gr) => {
     gr.addEventListener("mouseenter", () => focus(gr.dataset.id));
     gr.addEventListener("mouseleave", () => focus(null));
@@ -72,7 +79,7 @@ window.drawW12Map = function (svg, g, opt) {
 
 // counts for the map from rows of {topic_id, places}; a topic used in the project (any place but "none")
 // leads to its courses through courseLinks [[topic, course, why]]
-window.w12Graph = function (topics, places, courses, rows, courseLinks) {
+window.w12Graph = function (topics, places, courses, rows, courseLinks) {   // keeps unused links (n = 0) for roadmap mode
   const cnt = {}, add = (k) => { cnt[k] = (cnt[k] || 0) + 1; };
   for (const r of rows) {
     if ((r.places || []).some((p) => p !== "none")) add("U" + r.topic_id);
@@ -80,7 +87,7 @@ window.w12Graph = function (topics, places, courses, rows, courseLinks) {
   }
   const tp = [];
   for (const t of topics) for (const [p] of places) if (cnt[t.id + "|" + p]) tp.push({ t: t.id, p, n: cnt[t.id + "|" + p] });
-  const tc = (courseLinks || []).map(([t, c, why]) => ({ t, c, why, n: cnt["U" + t] || 0 })).filter((e) => e.n);
+  const tc = (courseLinks || []).map(([t, c, why]) => ({ t, c, why, n: cnt["U" + t] || 0 }));
   const cN = {};
   for (const e of tc) cN[e.c] = (cN[e.c] || 0) + e.n;
   return {

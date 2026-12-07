@@ -41,21 +41,13 @@
 {% if not team and teams and not preview %}
 <div class="card"><p style="margin:0">Pick a student above to see their page.</p></div>
 {% elif not team %}
-<div class="card"><p style="margin:0">You are not on a term project team in the class app, so there is nobody to evaluate. If that is wrong, tell your instructor.</p></div>
+<div class="card"><p style="margin:0">You are not on a project team.</p></div>
 {% elif submitted %}
-<div class="card sent">
-  <h2>✓ Peer evaluation submitted</h2>
-  <p style="margin:0">Your evaluation of {{ n_mates }} teammate{{ '' if n_mates == 1 else 's' }} for Team {{ team }} was submitted on {{ submitted_at.slice(0, 10) }} at {{ submitted_at.slice(11, 16) }} UTC. Thank you.</p>
-  <p class="muted" style="margin:8px 0 0">Your scores and comments go only to your instructor. They cannot be viewed or changed here. If you need to change something, talk to your instructor.</p>
-</div>
+<div class="card sent"><h2 style="margin:0">✓ Peer evaluation submitted</h2></div>
 {% elif not mates.length %}
-<div class="card"><p style="margin:0">Team {{ team }} has nobody else listed, so there is nobody to evaluate. If that is wrong, tell your instructor.</p></div>
+<div class="card"><p style="margin:0">You have no teammates listed.</p></div>
 {% else %}
-<div class="card">
-  <p style="margin:0">Score each teammate on their contribution to the term project, from 1 to 5, and say why in a comment.</p>
-  <p class="muted" style="margin:8px 0 0">You submit once, for the whole team. After you confirm, you cannot see or change your evaluation.
-    Your teammates never see what you write, and you never see what they write about you. Only your instructor does.</p>
-</div>
+<div class="card"><p style="margin:0">Score each teammate from 1 to 5 on their contribution to the term project and add a comment.</p></div>
 
 <form method="post" action="{{ url_for('week13.save') }}" id="w13-form">
 <fieldset{% if preview %} disabled{% endif %}>
@@ -71,7 +63,7 @@
   </div>
   <div class="anchors"><span>1 · little or none</span><span>5 · outstanding</span></div>
   <label class="q" for="c{{ i }}">Comment</label>
-  <textarea id="c{{ i }}" name="c{{ i }}" rows="4" maxlength="2000" required placeholder="What did {{ m.name.split(' ')[0] }} contribute? Be specific."></textarea>
+  <textarea id="c{{ i }}" name="c{{ i }}" rows="4" maxlength="2000" required></textarea>
 </div>
 {% endfor %}
 {% if not preview %}<button class="primary" type="button" id="w13-review">Submit peer evaluation</button>{% endif %}
@@ -81,7 +73,6 @@
 <dialog id="w13-confirm" aria-labelledby="w13-confirm-h">
   <h2 id="w13-confirm-h">Submit your peer evaluation?</h2>
   <p style="margin:0">This peer evaluation is being submitted for your project team, <strong>Team {{ team }}</strong>. Review it below.</p>
-  <p class="muted" style="margin:6px 0 0">Once you confirm, you will not be able to see or change it.</p>
   <ul></ul>
   <div class="acts">
     <button class="btn" type="button" data-back>Go back and edit</button>

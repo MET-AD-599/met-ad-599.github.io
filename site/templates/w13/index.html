@@ -9,7 +9,7 @@
   .scale input { position: absolute; opacity: 0; pointer-events: none; }
   .scale label:has(input:checked) { background: var(--ink); border-color: var(--ink); color: #fff; }
   .scale label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .anchors { display: flex; justify-content: space-between; max-width: 262px; font-size: .78rem; color: var(--muted); }
+  .anchors { display: flex; gap: 24px; font-size: .78rem; color: var(--muted); }
   .viewas { border-color: #f0d58a; background: #fffaf0; }
   .viewas .tm { margin: 4px 0; font-size: .9rem; }
   .viewas .tm a { margin-right: 10px; white-space: nowrap; }
@@ -61,7 +61,7 @@
     <label><input type="radio" name="s{{ i }}" value="{{ v }}" required><span>{{ v }}</span></label>
     {% endfor %}
   </div>
-  <div class="anchors"><span>1 · little or none</span><span>5 · outstanding</span></div>
+  <div class="anchors"><span>1 (low - low contribution)</span><span>5 (high - excellent)</span></div>
   <label class="q" for="c{{ i }}">Comment</label>
   <textarea id="c{{ i }}" name="c{{ i }}" rows="4" maxlength="2000" required></textarea>
 </div>

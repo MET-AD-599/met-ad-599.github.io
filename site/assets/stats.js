@@ -442,4 +442,18 @@ function w12(d) {
   };
 }
 
-export const STATS = { w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12 };
+// w13: peer evaluation, admin only (names). Ratings grouped team -> teammate rated -> each rater's score and comment.
+function w13(d) {
+  const rows = d.rows || [];
+  const teams = [];
+  for (const r of rows) {
+    let t = teams.find((x) => x.team === r.team);
+    if (!t) teams.push(t = { team: r.team, ratees: [] });
+    let e = t.ratees.find((x) => x.username === r.ratee);
+    if (!e) t.ratees.push(e = { username: r.ratee, name: r.ratee_name, ratings: [] });
+    e.ratings.push(r);
+  }
+  return { n_rows: rows.length, teams, pending: d.pending || [] };
+}
+
+export const STATS = { w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13 };

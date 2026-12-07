@@ -48,7 +48,7 @@ export async function call(route, args = {}) {
 // ---- routes: [method, pattern, spec] -----------------------------------------------------------------
 // spec.rpc  : the app.r_<rpc> function to call      spec.tpl : template to render with its result
 // spec.prep : extra context derived in the browser   spec.download : turns the result into a file
-const W = (slug) => ({ w01: "w01", w02: "w02", w03: "w03", w04: "w04", w05: "w05", w06: "w06", w07: "w07", w08: "w08", w09: "w09", w10: "w10", w11: "w11", w12: "w12" }[slug]);
+const W = (slug) => ({ w01: "w01", w02: "w02", w03: "w03", w04: "w04", w05: "w05", w06: "w06", w07: "w07", w08: "w08", w09: "w09", w10: "w10", w11: "w11", w12: "w12", w13: "w13" }[slug]);
 const ROUTES = [
   ["GET", "/", { rpc: "home", tpl: "index.html", prep: (c) => {   // listed here if app.lectures lacks it (Week 11 is in app.lectures)
     let items = c.items || [];
@@ -165,6 +165,9 @@ const ROUTES = [
   ["GET", "/w12/", { rpc: "w12_index", tpl: "w12/index.html", prep: w12Prep }],
   ["POST", "/w12/save", { rpc: "w12_save" }],
   ["GET", "/w12/Lecture12_notebook.ipynb", { rpc: "file", args: () => ({ slug: "w12", name: "Lecture12_notebook.ipynb" }) }],
+  // w13: term project peer evaluation. /w13/ = score (1 to 5) and comment for each teammate; students see only what they wrote
+  ["GET", "/w13/", { rpc: "w13_index", tpl: "w13/index.html" }],
+  ["POST", "/w13/save", { rpc: "w13_save" }],
 ];
 
 // w12: one card per topic, each place with its saved state and sentence; mine_rows feeds the student's own map
@@ -302,6 +305,7 @@ const ENDPOINTS = {
   "week10.index": "/w10/", "week10.date": "/w10/date", "week10.save": "/w10/save", "week10.etl": "/w10/etl",
   "week11.index": "/w11/", "week11.answers": "/w11/answers", "week11.explore": "/w11/explore", "week11.notebook": "/w11/Lecture10_11_notebook.ipynb",
   "week12.index": "/w12/", "week12.save": "/w12/save", "week12.notebook": "/w12/Lecture12_notebook.ipynb",
+  "week13.index": "/w13/", "week13.save": "/w13/save",
   "admin.w09_live": "/admin/w09/analytics", "admin.w09_control": "/admin/w09/control", "admin.w09_section": "/admin/w09/section",
   "admin.project_key": "/admin/project/key",
 };

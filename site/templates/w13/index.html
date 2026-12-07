@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}AD 599 · Week 13 · Peer evaluation{% endblock %}
+{% block head %}
+<style>
+  .mate h2 { margin: 0 0 2px; font-size: 1.1rem; }
+  .scale { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 2px; }
+  .scale label { display: flex; align-items: center; justify-content: center; width: 46px; height: 42px; border: 1px solid var(--line);
+                 border-radius: 8px; background: #fff; font-weight: 700; cursor: pointer; position: relative; }
+  .scale input { position: absolute; opacity: 0; pointer-events: none; }
+  .scale label:has(input:checked) { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .scale label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .anchors { display: flex; justify-content: space-between; max-width: 262px; font-size: .78rem; color: var(--muted); }
+  .done { font-size: .78rem; font-weight: 700; color: #1f7a4a; }
+</style>
+{% endblock %}
+{% block body %}
+<header><h1>Week 13 · Peer evaluation</h1><span class="course">{{ course }}</span></header>
+{% if saved %}<p class="flash" id="saved">Saved{% if last %} at {{ last.slice(11, 16) }} UTC{% endif %}. You can keep editing until the evaluation closes.</p>{% endif %}
+
+{% if not team %}
+<div class="card"><p style="margin:0">You are not on a term project team in the class app, so there is nobody to evaluate. If that is wrong, tell your instructor.</p></div>
+{% elif not mates.length %}
+<div class="card"><p style="margin:0">Team {{ team }} has nobody else listed, so there is nobody to evaluate. If that is wrong, tell your instructor.</p></div>
+{% else %}
+<div class="card">
+  <p style="margin:0">Score each teammate on their contribution to the term project, from 1 to 5, and say why in a comment.</p>
+  <p class="muted" style="margin:8px 0 0">Your teammates never see what you write, and you never see what they write about you. Only your instructor does.
+    {{ n_done }} of {{ mates.length }} done.</p>
+</div>
+
+<form method="post" action="{{ url_for('week13.save') }}">
+{% for m in mates %}{% set i = loop.index %}
+<div class="card mate">
+  <input type="hidden" name="u{{ i }}" value="{{ m.username }}">
+  <h2>{{ m.name }} {% if m.score %}<span class="done">✓ saved</span>{% endif %}</h2>
+  <label class="q" style="margin-top:10px">Score</label>
+  <div class="scale" role="radiogroup" aria-label="Score for {{ m.name }}">
+    {% for v in [1, 2, 3, 4, 5] %}
+    <label><input type="radio" name="s{{ i }}" value="{{ v }}" required{% if m.score == v %} checked{% endif %}><span>{{ v }}</span></label>
+    {% endfor %}
+  </div>
+  <div class="anchors"><span>1 · little or none</span><span>5 · outstanding</span></div>
+  <label class="q" for="c{{ i }}">Comment</label>
+  <textarea id="c{{ i }}" name="c{{ i }}" rows="4" maxlength="2000" required placeholder="What did {{ m.name.split(' ')[0] }} contribute? Be specific.">{{ m.comment }}</textarea>
+</div>
+{% endfor %}
+<button class="primary" type="submit">Save my evaluation</button>
+</form>
+{% endif %}
+{% endblock %}

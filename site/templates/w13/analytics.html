@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}AD 599 · Peer evaluation · by team{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block head %}
+<style>
+  .team h2 { margin: 0 0 8px; }
+  .ratee { margin: 12px 0 0; }
+  .ratee h3 { margin: 0 0 4px; font-size: 1rem; }
+  .ratee td { font-size: .88rem; vertical-align: top; }
+  .ratee td.sc { width: 50px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+  .ratee td.by { width: 170px; color: var(--muted); }
+  .pending span { display: inline-block; background: #fff4d6; border-radius: 6px; padding: 1px 8px; margin: 2px 4px 2px 0; font-size: .85rem; }
+</style>
+{% endblock %}
+{% block body %}
+<header><h1>Peer evaluation · by team</h1><span class="course">{{ course }}</span></header>
+<div class="toolbar noprint">
+  <span class="muted">{{ s.n_rows }} ratings · {{ s.teams.length }} teams with ratings · {{ s.pending.length }} students not finished · names shown: do not project</span>
+  <span style="flex:1"></span>
+  <a href="{{ url_for('admin.analytics', slug=slug) }}">↻ refresh</a>
+  <a href="{{ url_for('admin.submissions', slug=slug) }}">submissions</a>
+  <a href="{{ url_for('admin.export_csv', slug=slug) }}">⬇ csv</a>
+</div>
+
+{% if s.pending.length %}
+<div class="card pending noprint">
+  <strong>Not finished</strong>
+  <div style="margin-top:6px">{% for p in s.pending %}<span>Team {{ p.team }} · {{ p.name }} ({{ p.done }}/{{ p.of }})</span>{% endfor %}</div>
+</div>
+{% endif %}
+
+{% for t in s.teams %}
+<div class="card team">
+  <h2>Team {{ t.team }}</h2>
+  {% for r in t.ratees %}
+  <div class="ratee">
+    <h3>{{ r.name }}</h3>
+    <table>
+      {% for x in r.ratings %}<tr><td class="sc">{{ x.score }}</td><td class="by">{{ x.rater_name }}</td><td>{{ x.comment }}</td></tr>{% endfor %}
+    </table>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><p style="margin:0">No ratings yet. To rehearse, seed fake rows from the <a href="{{ url_for('admin.submissions', slug=slug) }}">submissions page</a>, then delete them before class.</p></div>
+{% endfor %}
+{% endblock %}

@@ -18,6 +18,7 @@
   <span class="muted">{{ s.n_rows }} ratings · {{ s.teams.length }} teams with ratings · {{ s.pending.length }} students not finished · names shown: do not project</span>
   <span style="flex:1"></span>
   <a href="{{ url_for('admin.analytics', slug=slug) }}">↻ refresh</a>
+  <a href="{{ url_for('week13.index') }}">student view</a>
   <a href="{{ url_for('admin.submissions', slug=slug) }}">submissions</a>
   <a href="{{ url_for('admin.export_csv', slug=slug) }}">⬇ csv</a>
 </div>

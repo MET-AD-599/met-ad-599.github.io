@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}AD 599 · Participation{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block body %}
+<header><h1>Participation</h1><span class="course">{{ course }}</span></header>
+<p class="topnav"><a href="{{ url_for('admin.overview') }}">← dashboard</a> · <a href="{{ url_for('admin.participation_csv') }}">csv</a></p>
+<p class="muted">One point for each weekly class app activity (Week 1 to Week 12) where the student saved at least one answer. Score out of {{ out_of }}.</p>
+{% set n = rows|length %}
+<div class="card">
+  <p class="muted" style="margin:0 0 8px">{{ n }} student{{ '' if n == 1 else 's' }}{% if average %} · class average {{ average }} / {{ out_of }}{% endif %}</p>
+  <table>
+    <tr><th>student</th><th>username</th><th>program</th>{% for w in weeks %}<th class="num">{{ w.slice(1)|int }}</th>{% endfor %}<th class="num">score</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td><strong>{{ r.last_name }}{% if r.last_name and r.first_name %}, {% endif %}{{ r.first_name }}</strong>{% if r.nickname and r.nickname != r.first_name %} <span class="muted">({{ r.nickname }})</span>{% endif %}</td>
+      <td><code>{{ r.username }}</code></td>
+      <td>{{ r.program }}</td>
+      {% for w in weeks %}<td class="num">{% if r.weeks[w] %}✓{% else %}<span class="muted">·</span>{% endif %}</td>{% endfor %}
+      <td class="num"><strong>{{ r.score }}</strong> / {{ out_of }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

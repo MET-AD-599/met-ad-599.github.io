@@ -9,7 +9,7 @@ rm -f "$OUT/build.sh"
 find "$OUT" \( -name '*.html' -o -name '*.js' \) -not -path '*/vendor/*' -not -path '*/templates/*' \
   -exec sed -i "s#__BASE__#${BASE}#g; s#__VERSION__#${VERSION}#g" {} +
 # every top-level page gets a real index.html (deeper links like /w02/q/5 are served by 404.html)
-for d in login logout admin admin/login admin/students $(cd "$SRC/templates" && ls -d w*/ | tr -d /); do
+for d in login logout admin admin/login admin/students admin/participation $(cd "$SRC/templates" && ls -d w*/ | tr -d /); do
   mkdir -p "$OUT/$d"; cp "$OUT/index.html" "$OUT/$d/index.html"
 done
 cp "$OUT/index.html" "$OUT/404.html"

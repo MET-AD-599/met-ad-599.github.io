@@ -67,6 +67,10 @@ const ROUTES = [
   ["POST", "/admin/students", { rpc: "admin_roster", form: async (f) => rosterFromCSV(await fileText(f, "roster")) }],
   ["GET", "/admin/students/template.csv", { download: () => file("ad599_roster_template.csv", "text/csv", ROSTER_TEMPLATE) }],
   ["POST", "/admin/students/delete/:sid", { rpc: "admin_delete_student" }],
+  ["GET", "/admin/participation", { rpc: "admin_participation", tpl: "admin/participation.html" }],
+  ["GET", "/admin/participation.csv", { rpc: "admin_participation", download: (c) => file("ad599_participation.csv", "text/csv",
+    toCSV(c.rows.map((r) => ({ last_name: r.last_name, first_name: r.first_name, nickname: r.nickname, username: r.username, program: r.program,
+      ...Object.fromEntries(c.weeks.map((w) => [w, r.weeks[w] ? 1 : 0])), score: r.score, out_of: c.out_of })))) }],
   // w07 instructor pages (before the generic /admin/:slug/... routes)
   ["GET", "/admin/w07/analytics", { rpc: "admin_data", args: () => ({ slug: "w07" }), tpl: "w07/analytics.html",
     prep: (c, p, q) => ({ s: STATS.w07(c, q), mod: { TITLE: c.title } }) }],
@@ -281,6 +285,7 @@ const ENDPOINTS = {
   "admin.overview": "/admin/", "admin.login": "/admin/login", "admin.logout": "/admin/logout",
   "admin.students": "/admin/students", "admin.delete_student": "/admin/students/delete/{sid}",
   "admin.roster_template": "/admin/students/template.csv",
+  "admin.participation": "/admin/participation", "admin.participation_csv": "/admin/participation.csv",
   "admin.submissions": "/admin/{slug}/", "admin.delete_row": "/admin/{slug}/delete/{row_id}", "admin.reset": "/admin/{slug}/reset",
   "admin.seed": "/admin/{slug}/seed", "admin.import_rows": "/admin/{slug}/import", "admin.toggle": "/admin/{slug}/toggle",
   "admin.analytics": "/admin/{slug}/analytics", "admin.report": "/admin/{slug}/report",

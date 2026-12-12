@@ -4,19 +4,21 @@
 {% block body %}
 <header><h1>Participation</h1><span class="course">{{ course }}</span></header>
 <p class="topnav"><a href="{{ url_for('admin.overview') }}">← dashboard</a> · <a href="{{ url_for('admin.participation_csv') }}">csv</a></p>
-<p class="muted">One point for each weekly class app activity (Week 1 to Week 12) where the student saved at least one answer. Score out of {{ out_of }}.</p>
+<p class="muted">One point for each weekly class app activity (Week 1 to Week {{ n_weeks }}) where the student saved at least one answer, up to {{ out_of }} (best {{ out_of }} of {{ n_weeks }} weeks).</p>
 {% set n = rows|length %}
 <div class="card">
-  <p class="muted" style="margin:0 0 8px">{{ n }} student{{ '' if n == 1 else 's' }}{% if average %} · class average {{ average }} / {{ out_of }}{% endif %}</p>
+  <p class="muted" style="margin:0 0 8px">{{ n }} student{{ '' if n == 1 else 's' }}{% if average %} · class average {{ average }} / {{ out_of }} ({{ average_pct }}%){% endif %}</p>
   <table>
-    <tr><th>student</th><th>username</th><th>program</th>{% for w in weeks %}<th class="num">{{ w.slice(1)|int }}</th>{% endfor %}<th class="num">score</th></tr>
+    <tr><th>student</th><th>username</th><th>program</th>{% for w in weeks %}<th class="num">{{ w.slice(1)|int }}</th>{% endfor %}<th class="num">weeks</th><th class="num">score</th><th class="num">%</th></tr>
     {% for r in rows %}
     <tr>
       <td><strong>{{ r.last_name }}{% if r.last_name and r.first_name %}, {% endif %}{{ r.first_name }}</strong>{% if r.nickname and r.nickname != r.first_name %} <span class="muted">({{ r.nickname }})</span>{% endif %}</td>
       <td><code>{{ r.username }}</code></td>
       <td>{{ r.program }}</td>
       {% for w in weeks %}<td class="num">{% if r.weeks[w] %}✓{% else %}<span class="muted">·</span>{% endif %}</td>{% endfor %}
+      <td class="num">{{ r.weeks_done }}</td>
       <td class="num"><strong>{{ r.score }}</strong> / {{ out_of }}</td>
+      <td class="num">{{ r.pct }}%</td>
     </tr>
     {% endfor %}
   </table>
